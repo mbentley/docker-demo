@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # build stage: resolve deps and compile
 FROM golang:1.27-alpine AS build
 
@@ -16,13 +17,16 @@ RUN go build -o /go/bin/app .
 FROM mbentley/alpine:latest
 LABEL maintainer="Matt Bentley <mbentley@mbentley.net>"
 
+# --link layers don't depend on the layers below them, so they stay cached (and the push can skip them) when the base
+#   image changes
+
 # copy binary from build stage
-COPY --from=build /go/bin/app /app/app
+COPY --link --from=build /go/bin/app /app/app
 
 # copy static files, templates, and entrypoint script from build context
-COPY static /app/static
-COPY templates /app/templates
-COPY entrypoint.sh /entrypoint.sh
+COPY --link static /app/static
+COPY --link templates /app/templates
+COPY --link entrypoint.sh /entrypoint.sh
 
 WORKDIR /app
 ENTRYPOINT ["/entrypoint.sh"]
